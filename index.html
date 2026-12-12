@@ -1219,3 +1219,350 @@ init();
         <option value="Group Stage">Group Stage</option>
         <option value="Quarterfinals">Quarterfinals</option>
         <option value="Semifinals">Semifinals</option>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLR.gg | Valorant Esports Coverage & Gerador Interativo</title>
+<style>
+  :root {
+    --bg-main: #0f1923;
+    --bg-header: #18232f;
+    --bg-card: #1b2733;
+    --bg-card-hover: #22303e;
+    --bg-input: #111a24;
+    --border-color: #2c3a47;
+    --text-main: #ece8e1;
+    --text-muted: #8b9bb4;
+    --accent-red: #ff4655;
+    --accent-green: #38d39f;
+    --accent-yellow: #f5b041;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: var(--bg-main); color: var(--text-main); font-size: 13px; line-height: 1.4; }
+
+  /* HEADER ESTILO VLR.GG */
+  header {
+    background-color: var(--bg-header);
+    border-bottom: 1px solid var(--border-color);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    height: 48px;
+    overflow-x: auto;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 900;
+    font-size: 18px;
+    letter-spacing: 0.5px;
+    color: #fff;
+    text-decoration: none;
+    margin-right: 16px;
+    flex-shrink: 0;
+  }
+  .logo span { color: var(--accent-red); }
+  .nav-links { display: flex; gap: 4px; height: 100%; }
+  .nav-btn {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 12px;
+    text-transform: uppercase;
+    padding: 0 12px;
+    cursor: pointer;
+    height: 100%;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+  }
+  .nav-btn:hover { color: #fff; background: rgba(255,255,255,0.03); }
+  .nav-btn.active { color: #fff; border-bottom-color: var(--accent-red); background: rgba(255,70,85,0.08); }
+
+  .header-actions { display: flex; gap: 6px; flex-shrink: 0; }
+  .btn-sm {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-sm:hover { border-color: var(--accent-red); }
+  .btn-red { background: var(--accent-red); border-color: var(--accent-red); color: #fff; }
+  .btn-red:hover { opacity: 0.9; }
+
+  /* LAYOUT PRINCIPAL 3 COLUNAS ESTILO VLR */
+  .main-wrapper {
+    max-width: 1200px;
+    margin: 14px auto;
+    padding: 0 12px;
+    display: grid;
+    grid-template-columns: 240px 1fr 260px;
+    gap: 14px;
+  }
+  @media (max-width: 960px) {
+    .main-wrapper { grid-template-columns: 1fr; }
+    .sidebar-left { order: 2; }
+    .center-col { order: 1; }
+    .sidebar-right { order: 3; }
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    letter-spacing: 0.6px;
+    margin-bottom: 6px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .vlr-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 3px;
+    margin-bottom: 12px;
+    overflow: hidden;
+  }
+
+  /* SIDEBAR MATCHES (IGUAL VLR.GG) */
+  .side-match {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .side-match:last-child { border-bottom: none; }
+  .side-match:hover { background: var(--bg-card-hover); }
+  .side-match-top {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .side-team-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    font-weight: 600;
+    margin: 2px 0;
+  }
+  .side-team-row.win { color: #fff; font-weight: 700; }
+  .side-team-row.loss { color: var(--text-muted); }
+  .score-win { color: var(--accent-green); font-weight: 800; }
+
+  /* FORMULÁRIO NOVA SÉRIE */
+  .form-box { padding: 12px; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  select, input {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 6px 8px;
+    border-radius: 3px;
+    font-size: 12px;
+    width: 100%;
+  }
+  select:focus, input:focus { outline: none; border-color: var(--accent-red); }
+
+  /* CARD DE PARTIDA CENTRAL */
+  .match-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+  }
+  .match-item:hover { background: var(--bg-card-hover); }
+  .match-teams { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; }
+  .match-score-pill {
+    background: var(--bg-input);
+    border: 1px solid var(--border-color);
+    padding: 3px 10px;
+    border-radius: 3px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+  .match-meta { text-align: right; font-size: 11px; color: var(--text-muted); }
+
+  /* SCOREBOARD VLR.GG REALISTA */
+  .sb-header {
+    background: #141e28;
+    padding: 14px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sb-team-box { display: flex; align-items: center; gap: 10px; }
+  .team-tag-badge {
+    background: var(--accent-red);
+    color: #fff;
+    font-weight: 900;
+    padding: 4px 8px;
+    border-radius: 3px;
+    font-size: 13px;
+  }
+  .sb-score-big { font-size: 24px; font-weight: 900; }
+  .map-tabs {
+    display: flex;
+    background: #131c26;
+    border-bottom: 1px solid var(--border-color);
+    overflow-x: auto;
+  }
+  .map-tab {
+    padding: 8px 14px;
+    border: none;
+    background: none;
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 12px;
+    cursor: pointer;
+    border-right: 1px solid var(--border-color);
+  }
+  .map-tab.active { background: var(--bg-card); color: #fff; border-top: 2px solid var(--accent-red); }
+
+  /* TABELA DE STATS ESTILO VLR */
+  .table-wrap { overflow-x: auto; }
+  table.vlr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    text-align: center;
+  }
+  table.vlr-table th {
+    background: #141e28;
+    color: var(--text-muted);
+    font-size: 10px;
+    text-transform: uppercase;
+    padding: 7px 6px;
+    border-bottom: 1px solid var(--border-color);
+    cursor: pointer;
+  }
+  table.vlr-table th:first-child, table.vlr-table td:first-child {
+    text-align: left;
+    padding-left: 12px;
+    min-width: 140px;
+  }
+  table.vlr-table td {
+    padding: 6px 5px;
+    border-bottom: 1px solid rgba(44,58,71,0.5);
+  }
+  table.vlr-table tr:hover { background: rgba(255,255,255,0.03); }
+
+  .role-badge {
+    display: inline-block;
+    font-size: 9px;
+    font-weight: 800;
+    text-transform: uppercase;
+    padding: 1px 5px;
+    border-radius: 2px;
+    margin-left: 4px;
+    background: #263545;
+    color: #a9bdd6;
+  }
+  .role-Duelista { background: rgba(255,70,85,0.2); color: #ff6b77; }
+  .role-Iniciador { background: rgba(56,211,159,0.2); color: #38d39f; }
+  .role-Controlador { background: rgba(155,89,182,0.25); color: #c39bd3; }
+  .role-Sentinela { background: rgba(52,152,219,0.25); color: #5dade2; }
+  .role-Flex { background: rgba(245,176,65,0.2); color: #f5b041; }
+  .role-IGL { background: rgba(236,232,225,0.2); color: #fff; }
+
+  .stat-input {
+    width: 44px;
+    text-align: center;
+    padding: 2px 3px;
+    font-size: 12px;
+    font-weight: 700;
+    background: #0f1720;
+    border: 1px solid #2c3a47;
+    color: #fff;
+  }
+  .pos-diff { color: var(--accent-green); font-weight: 700; }
+  .neg-diff { color: var(--accent-red); font-weight: 700; }
+
+  /* EVENTOS DIREITA */
+  .event-item {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .event-status {
+    font-size: 10px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 2px;
+    background: rgba(56,211,159,0.15);
+    color: var(--accent-green);
+  }
+
+  .hidden { display: none !important; }
+  .filter-pills { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="nav-container">
+    <a href="#" class="logo" onclick="switchTab('matches')">VLR<span>.GG</span></a>
+    <div class="nav-links">
+      <button class="nav-btn active" id="tab-matches" onclick="switchTab('matches')">Matches</button>
+      <button class="nav-btn" id="tab-playoffs" onclick="switchTab('playoffs')">Playoffs</button>
+      <button class="nav-btn" id="tab-stats" onclick="switchTab('stats')">Stats (Geral)</button>
+      <button class="nav-btn" id="tab-events" onclick="switchTab('events')">Events</button>
+      <button class="nav-btn" id="tab-teams" onclick="switchTab('teams')">Teams & Rosters</button>
+    </div>
+    <div class="header-actions">
+      <button class="btn-sm" onclick="exportBackup()">💾 Backup</button>
+      <button class="btn-sm" onclick="importBackup()">📂 Restaurar</button>
+      <button class="btn-sm" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+</header>
+
+<div class="main-wrapper">
+  <!-- COLUNA ESQUERDA: RECENT RESULTS & UPCOMING (ESTILO VLR.GG) -->
+  <aside class="sidebar-left">
+    <div class="section-label"><span>Completed Matches</span></div>
+    <div class="vlr-card" id="sidebar-completed"></div>
+
+    <div class="section-label"><span>Upcoming Matches</span></div>
+    <div class="vlr-card" id="sidebar-upcoming"></div>
+  </aside>
+
+  <!-- COLUNA CENTRAL: CONTEÚDO PRINCIPAL -->
+  <main class="center-col">
+
+    <!-- ABA 1: MATCHES -->
+    <div id="view-matches">
+
+    
