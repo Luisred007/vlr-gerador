@@ -523,3 +523,59 @@ init();
   };
 })();
 </script>
+<script>
+(function() {
+  const ROLES_LIST = ["Duelista", "Iniciador", "Controlador", "Sentinela", "Flex", "Iniciador Flex", "Sentinela Flex", "Controlador IGL"];
+  const DEFAULT_ROLES = ["Duelista", "Iniciador", "Controlador", "Sentinela", "Flex"];
+
+  function injectRolesUI() {
+    const teamCards = document.querySelectorAll('[data-team-tag], .team-card, .roster-card');
+    const allInputs = document.querySelectorAll('input[type="text"]');
+    
+    // Identifica blocos de jogadores na aba de Elencos/Regiões
+    document.querySelectorAll('div').forEach(container => {
+      const inputs = Array.from(container.children).filter(el => el.tagName === 'INPUT' || (el.querySelector && el.querySelector('input[type="text"]')));
+      if (inputs.length === 5 && !container.dataset.rolesInjected) {
+        const firstInput = inputs[0].tagName === 'INPUT' ? inputs[0] : inputs[0].querySelector('input[type="text"]');
+        if (!firstInput || firstInput.type === 'number') return;
+
+        container.dataset.rolesInjected = "true";
+        const teamHeader = container.parentElement ? container.parentElement.innerText.split('\n')[0].trim() : "TEAM";
+        const savedRoles = JSON.parse(localStorage.getItem('vlr_custom_roles') || '{}');
+
+        inputs.forEach((row, idx) => {
+          const inp = row.tagName === 'INPUT' ? row : row.querySelector('input[type="text"]');
+          if (!inp || inp.parentElement.querySelector('.role-badge-select')) return;
+
+          const key = teamHeader + '_' + idx;
+          const currentRole = savedRoles[key] || DEFAULT_ROLES[idx];
+
+          const sel = document.createElement('select');
+          sel.className = 'role-badge-select';
+          sel.style.cssText = 'background:#1e2631;color:#ff8c00;border:1px solid #334155;border-radius:4px;font-size:11px;padding:2px 4px;margin-left:6px;font-weight:bold;cursor:pointer;';
+          
+          ROLES_LIST.forEach(r => {
+            const opt = document.createElement('option');
+            opt.value = r;
+            opt.textContent = r;
+            if (r === currentRole) opt.selected = true;
+            sel.appendChild(opt);
+          });
+
+          sel.addEventListener('change', function() {
+            const data = JSON.parse(localStorage.getItem('vlr_custom_roles') || '{}');
+            data[key] = this.value;
+            localStorage.setItem('vlr_custom_roles', JSON.stringify(data));
+          });
+
+          inp.insertAdjacentElement('afterend', sel);
+        });
+      }
+    });
+  }
+
+  const observer = new MutationObserver(() => injectRolesUI());
+  observer.observe(document.body, { childList: true, subtree: true });
+  setTimeout(injectRolesUI, 500);
+})();
+</script>
