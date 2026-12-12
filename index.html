@@ -746,4 +746,249 @@ init();
 })();
 </script>
 
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLR.gg Gerador Pro — Playoffs & Stats</title>
+<style>
+  :root {
+    --bg-main: #0f1923;
+    --bg-header: #18232f;
+    --bg-card: #1f2b38;
+    --bg-hover: #263444;
+    --border: #2c3a49;
+    --accent: #ff4655;
+    --green: #4ade80;
+    --red: #f87171;
+    --text-main: #ece8e1;
+    --text-muted: #8b9bb4;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg-main); color: var(--text-main); padding-bottom: 50px; }
+  
+  /* Header estilo VLR.gg */
+  header {
+    background: var(--bg-header); border-bottom: 1px solid var(--border);
+    padding: 12px 16px; display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo { font-weight: 900; font-size: 18px; letter-spacing: 0.5px; color: #fff; }
+  .logo span { color: var(--accent); }
+  .status-bar { display: flex; gap: 8px; align-items: center; font-size: 12px; }
+  .badge-save { background: rgba(74, 222, 128, 0.15); color: var(--green); padding: 4px 8px; border-radius: 4px; font-weight: 600; }
+
+  /* Navegação */
+  nav {
+    display: flex; background: var(--bg-header); border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  nav button {
+    flex: 1; background: none; border: none; color: var(--text-muted);
+    padding: 12px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  nav button.active { color: #fff; border-bottom-color: var(--accent); background: rgba(255,70,85,0.08); }
+
+  .container { max-width: 960px; margin: 16px auto; padding: 0 12px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Cards & Controles */
+  .card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 14px; margin-bottom: 14px;
+  }
+  .card-title { font-size: 14px; font-weight: 700; margin: 0 0 12px 0; color: #fff; display: flex; justify-content: space-between; align-items: center; }
+  
+  .row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  select, input {
+    background: var(--bg-main); border: 1px solid var(--border); color: #fff;
+    padding: 8px 10px; border-radius: 4px; font-size: 13px; flex: 1; min-width: 110px;
+  }
+  button.btn {
+    background: var(--accent); color: #fff; border: none; padding: 9px 14px;
+    border-radius: 4px; font-weight: 700; font-size: 13px; cursor: pointer;
+  }
+  button.btn-sec { background: #2c3a49; color: #fff; }
+  button.btn-sm { padding: 5px 9px; font-size: 11px; }
+
+  /* Lista de Partidas estilo VLR */
+  .match-item {
+    background: var(--bg-header); border: 1px solid var(--border); border-radius: 5px;
+    padding: 10px 14px; margin-bottom: 8px; display: flex; justify-content: space-between;
+    align-items: center; cursor: pointer; transition: 0.15s;
+  }
+  .match-item:hover { background: var(--bg-hover); border-color: #465a70; }
+  .match-stage { font-size: 11px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+  .match-teams { display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 15px; }
+  .score-box { background: var(--bg-main); padding: 3px 8px; border-radius: 4px; font-family: monospace; font-size: 15px; }
+  .win { color: var(--green); }
+  .loss { color: var(--red); }
+
+  /* Chaveamento Mata-Mata */
+  .bracket-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px;
+  }
+  .bracket-col h4 { margin: 0 0 10px 0; font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+  .bracket-match {
+    background: var(--bg-header); border: 1px solid var(--border); border-radius: 5px;
+    margin-bottom: 12px; overflow: hidden;
+  }
+  .bracket-team {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600;
+  }
+  .bracket-team:last-child { border-bottom: none; }
+  .bracket-actions { background: #141d26; padding: 6px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px; }
+
+  /* Tabelas VLR.gg */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
+  th { background: #141d26; color: var(--text-muted); padding: 8px 6px; font-weight: 700; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  td { padding: 7px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  tr:hover td { background: rgba(255,255,255,0.03); }
+  .stat-input {
+    width: 48px; min-width: 48px; padding: 4px; text-align: center;
+    background: #0b1219; border: 1px solid #334354; color: #fff; font-size: 12px;
+  }
+  .role-tag {
+    font-size: 10px; padding: 2px 5px; border-radius: 3px; background: #2c3a49; color: #cbd5e1; margin-left: 4px;
+  }
+
+  /* Modal de Edição da Série */
+  .modal {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.82);
+    z-index: 200; overflow-y: auto; padding: 14px;
+  }
+  .modal.open { display: block; }
+  .modal-content {
+    background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+    max-width: 820px; margin: 10px auto; padding: 16px;
+  }
+  .map-tabs { display: flex; gap: 6px; margin: 12px 0; flex-wrap: wrap; }
+  .map-tab {
+    background: var(--bg-main); border: 1px solid var(--border); color: var(--text-muted);
+    padding: 6px 12px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .map-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">VLR<span>.GG</span> GERADOR</div>
+  <div class="status-bar">
+    <span class="badge-save" id="saveIndicator">💾 Salvo</span>
+    <button class="btn btn-sec btn-sm" onclick="openBackupModal()">Backup</button>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('matches', this)">⚔ Partidas</button>
+  <button onclick="switchTab('playoffs', this)">🏆 Mata-Mata</button>
+  <button onclick="switchTab('overall', this)">📊 Geral (Kills)</button>
+  <button onclick="switchTab('rosters', this)">🌎 Elencos</button>
+</nav>
+
+<div class="container">
+
+  <!-- ABA 1: PARTIDAS -->
+  <div id="tab-matches" class="section active">
+    <div class="card">
+      <div class="card-title">➕ Criar Nova Partida</div>
+      <div class="row">
+        <select id="newTeamA"></select>
+        <select id="newTeamB"></select>
+      </div>
+      <div class="row">
+        <select id="newStage">
+          <option value="Fase de Grupos">Fase de Grupos</option>
+          <option value="Playoffs: Quartas">Playoffs: Quartas</option>
+          <option value="Playoffs: Semifinal">Playoffs: Semifinal</option>
+          <option value="Playoffs: Grande Final">Playoffs: Grande Final</option>
+        </select>
+        <select id="newFormat">
+          <option value="3">MD3 (3 Mapas)</option>
+          <option value="5">MD5 (5 Mapas)</option>
+          <option value="1">MD1 (1 Mapa)</option>
+        </select>
+        <button class="btn" onclick="createMatch()">Criar Série</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">📋 Séries Registradas (Toque para editar mapas e stats)</div>
+      <div id="matchList"></div>
+    </div>
+  </div>
+
+  <!-- ABA 2: MATA-MATA (PLAYOFFS) -->
+  <div id="tab-playoffs" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>🏆 Chaveamento Mata-Mata</span>
+        <button class="btn btn-sm" onclick="addPlayoffMatch()">+ Adicionar Confronto</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted); margin-top:0;">
+        Clique em <b>Editar Stats / Mapas</b> em qualquer confronto do mata-mata para alterar placares e estatísticas dos jogadores.
+      </p>
+      <div class="bracket-grid" id="bracketContainer"></div>
+    </div>
+  </div>
+
+  <!-- ABA 3: ESTATÍSTICAS GERAIS -->
+  <div id="tab-overall" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>📊 Estatísticas Gerais (Todas as Séries + Playoffs)</span>
+        <select id="overallFilterTeam" style="max-width:160px;" onchange="renderOverall()">
+          <option value="ALL">Todos os Times</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="btn btn-sec btn-sm" onclick="sortOverall('kills')">Ordenar: Kills</button>
+        <button class="btn btn-sec btn-sm" onclick="sortOverall('rating')">Ordenar: Rating</button>
+        <button class="btn btn-sec btn-sm" onclick="sortOverall('acs')">Ordenar: ACS</button>
+        <button class="btn btn-sec btn-sm" onclick="sortOverall('kd')">Ordenar: K/D</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Jogador</th>
+              <th>Time</th>
+              <th>Mapas</th>
+              <th>Rating</th>
+              <th>ACS</th>
+              <th>K</th>
+              <th>D</th>
+              <th>A</th>
+              <th>K/D</th>
+            </tr>
+          </thead>
+          <tbody id="overallBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ABA 4: ELENCOS E POSIÇÕES -->
+  <div id="tab-rosters" class="section">
+    <div class="card">
+      <div class="card-title">
+        <span>🌎 Times & Elencos</span>
+        <button class="btn btn-sm" onclick="addNewTeam()">+ Novo Time</button>
+      </div>
+      <div id="rostersContainer"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- MODAL EDITOR DE PARTIDA -->
+<div id="matchModal" class="modal">
+  <div class="modal-content">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
         
