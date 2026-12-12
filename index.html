@@ -992,3 +992,230 @@ init();
   <div class="modal-content">
     <div style="display:flex; justify-content:space-between; align-items:center;">
         
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VLR.gg Gerador</title>
+<style>
+  :root {
+    --bg: #0f1923;
+    --header: #1b2530;
+    --card: #1f2b38;
+    --card-alt: #18222d;
+    --border: #2c3a49;
+    --red: #ff4655;
+    --green: #4ade80;
+    --loss: #f87171;
+    --text: #ece8e1;
+    --muted: #8b9bb4;
+  }
+  * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 40px; }
+  
+  /* Barra superior estilo VLR */
+  .topbar {
+    background: var(--header); border-bottom: 1px solid var(--border);
+    padding: 10px 14px; display: flex; justify-content: space-between; align-items: center;
+    position: sticky; top: 0; z-index: 90;
+  }
+  .brand { font-weight: 900; font-size: 18px; letter-spacing: 0.5px; color: #fff; }
+  .brand span { color: var(--red); }
+  .save-pill { background: rgba(74,222,128,0.15); color: var(--green); font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 4px; }
+
+  /* Abas principais estilo VLR */
+  .nav-tabs {
+    display: flex; background: #141d26; border-bottom: 1px solid var(--border); overflow-x: auto;
+  }
+  .nav-tabs button {
+    flex: 1; background: none; border: none; color: var(--muted); padding: 12px 8px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; cursor: pointer;
+    border-bottom: 2px solid transparent; white-space: nowrap;
+  }
+  .nav-tabs button.active { color: #fff; border-bottom-color: var(--red); background: var(--card-alt); }
+
+  .wrap { max-width: 980px; margin: 14px auto; padding: 0 10px; }
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .box { background: var(--card); border: 1px solid var(--border); border-radius: 4px; padding: 12px; margin-bottom: 12px; }
+  .box-head { font-size: 13px; font-weight: 700; text-transform: uppercase; color: #fff; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+
+  .flex-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  select, input {
+    background: #0f1923; border: 1px solid var(--border); color: #fff;
+    padding: 8px; border-radius: 3px; font-size: 13px; flex: 1; min-width: 100px;
+  }
+  .btn {
+    background: var(--red); color: #fff; border: none; padding: 8px 14px;
+    border-radius: 3px; font-weight: 700; font-size: 12px; cursor: pointer; text-transform: uppercase;
+  }
+  .btn-dark { background: #2c3a49; color: #fff; }
+  .btn-xs { padding: 5px 8px; font-size: 11px; }
+
+  /* Card de Confronto VLR */
+  .vlr-match {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 3px;
+    padding: 10px 12px; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; cursor: pointer;
+  }
+  .vlr-match:hover { background: #243242; }
+  .vlr-meta { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 4px; }
+  .vlr-teams { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+  .vlr-score { background: #0f1923; padding: 2px 8px; border-radius: 3px; font-family: monospace; font-size: 14px; }
+  .w-txt { color: var(--green); }
+
+  /* Chaveamento Mata-Mata estilo VLR */
+  .bracket-scroll { display: flex; gap: 18px; overflow-x: auto; padding-bottom: 10px; }
+  .round-col { min-width: 250px; flex: 1; }
+  .round-title {
+    background: #141d26; border: 1px solid var(--border); padding: 6px 10px;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--muted);
+    margin-bottom: 12px; text-align: center;
+  }
+  .b-card {
+    background: var(--card-alt); border: 1px solid var(--border); border-radius: 3px;
+    margin-bottom: 14px; cursor: pointer;
+  }
+  .b-card:hover { border-color: var(--red); }
+  .b-row {
+    display: flex; justify-content: space-between; padding: 8px 10px;
+    border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 700;
+  }
+  .b-row:last-of-type { border-bottom: none; }
+  .b-foot { background: #131b24; padding: 4px 10px; font-size: 10px; color: var(--muted); display: flex; justify-content: space-between; }
+
+  /* Tabelas VLR */
+  .tbl-scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: #131b24; color: var(--muted); padding: 7px 6px; text-align: left; border-bottom: 1px solid var(--border); }
+  td { padding: 7px 6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .inp-num { width: 46px; min-width: 46px; padding: 4px; text-align: center; background: #0b1219; border: 1px solid #354659; color: #fff; }
+  .tag-role { font-size: 10px; background: #2c3a49; padding: 2px 5px; border-radius: 3px; color: #cbd5e1; margin-left: 4px; }
+
+  /* Modal da Série */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85); z-index: 200; overflow-y: auto; padding: 10px; }
+  .overlay.open { display: block; }
+  .modal-box { background: var(--card); border: 1px solid var(--border); border-radius: 4px; max-width: 850px; margin: 10px auto; padding: 14px; }
+  .map-bar { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0; }
+  .map-btn { background: #131b24; border: 1px solid var(--border); color: var(--muted); padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 3px; }
+  .map-btn.active { background: var(--red); color: #fff; border-color: var(--red); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="brand">VLR<span>.GG</span></div>
+  <div style="display:flex; gap:8px; align-items:center;">
+    <span class="save-pill" id="saveBadge">💾 Salvo</span>
+    <button class="btn btn-dark btn-xs" onclick="openBackup()">Backup</button>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <button class="active" onclick="goTab('matches', this)">Matches</button>
+  <button onclick="goTab('playoffs', this)">Playoffs (Mata-Mata)</button>
+  <button onclick="goTab('stats', this)">Stats (Geral)</button>
+  <button onclick="goTab('teams', this)">Teams & Rosters</button>
+</div>
+
+<div class="wrap">
+  <!-- MATCHES -->
+  <div id="page-matches" class="page active">
+    <div class="box">
+      <div class="box-head">Nova Série</div>
+      <div class="flex-row">
+        <select id="selTeamA"></select>
+        <select id="selTeamB"></select>
+      </div>
+      <div class="flex-row">
+        <select id="selStage">
+          <option value="Group Stage">Group Stage</option>
+          <option value="Quarterfinals">Playoffs: Quarterfinals</option>
+          <option value="Semifinals">Playoffs: Semifinals</option>
+          <option value="Grand Final">Playoffs: Grand Final</option>
+        </select>
+        <select id="selBo">
+          <option value="3">Bo3 (3 Mapas)</option>
+          <option value="5">Bo5 (5 Mapas)</option>
+          <option value="1">Bo1 (1 Mapa)</option>
+        </select>
+        <button class="btn" onclick="addMatch()">Criar</button>
+      </div>
+    </div>
+    <div class="box">
+      <div class="box-head">Partidas (Clique para abrir placar e stats)</div>
+      <div id="matchesList"></div>
+    </div>
+  </div>
+
+  <!-- PLAYOFFS -->
+  <div id="page-playoffs" class="page">
+    <div class="box">
+      <div class="box-head">
+        <span>Chaveamento Mata-Mata</span>
+        <button class="btn btn-xs" onclick="quickPlayoff()">+ Novo Confronto Mata-Mata</button>
+      </div>
+      <div class="bracket-scroll" id="bracketView"></div>
+    </div>
+  </div>
+
+  <!-- STATS GERAL -->
+  <div id="page-stats" class="page">
+    <div class="box">
+      <div class="box-head">
+        <span>Estatísticas Gerais do Torneio</span>
+        <select id="filterTeamStats" style="max-width:150px;" onchange="renderStats()">
+          <option value="ALL">Todos os Times</option>
+        </select>
+      </div>
+      <div class="flex-row">
+        <button class="btn btn-dark btn-xs" onclick="setSort('k')">Ordenar: Kills</button>
+        <button class="btn btn-dark btn-xs" onclick="setSort('r')">Ordenar: Rating</button>
+        <button class="btn btn-dark btn-xs" onclick="setSort('acs')">Ordenar: ACS</button>
+        <button class="btn btn-dark btn-xs" onclick="setSort('kd')">Ordenar: K/D</button>
+      </div>
+      <div class="tbl-scroll">
+        <table>
+          <thead>
+            <tr><th>Player</th><th>Team</th><th>Maps</th><th>R</th><th>ACS</th><th>K</th><th>D</th><th>A</th><th>K/D</th></tr>
+          </thead>
+          <tbody id="statsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAMS -->
+  <div id="page-teams" class="page">
+    <div class="box">
+      <div class="box-head">
+        <span>Elencos e Funções</span>
+        <button class="btn btn-xs" onclick="createTeam()">+ Time</button>
+      </div>
+      <div id="teamsList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DA SÉRIE -->
+<div id="seriesModal" class="overlay">
+  <div class="modal-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="mHeader" style="font-size:15px;">Série</strong>
+      <button class="btn btn-dark btn-xs" onclick="closeSeriesModal()">✕ Fechar</button>
+    </div>
+
+    <div class="flex-row" style="background:#131b24; padding:10px; border-radius:4px; align-items:center;">
+      <select id="mEditTeamA" onchange="changeMatchTeams()"></select>
+      <input type="number" id="mScoreA" class="inp-num" onchange="changeSeriesScore()">
+      <span>:</span>
+      <input type="number" id="mScoreB" class="inp-num" onchange="changeSeriesScore()">
+      <select id="mEditTeamB" onchange="changeMatchTeams()"></select>
+    </div>
+
+    <div class="flex-row">
+      <select id="mEditStage" onchange="changeMatchStage()">
+        <option value="Group Stage">Group Stage</option>
+        <option value="Quarterfinals">Quarterfinals</option>
+        <option value="Semifinals">Semifinals</option>
