@@ -579,3 +579,207 @@ init();
   setTimeout(injectRolesUI, 500);
 })();
 </script>
+
+<script>
+(function() {
+  const POSICOES = [
+    "Duelista",
+    "Sentinela",
+    "IGL",
+    "Flex",
+    "Iniciador",
+    "Controlador",
+    "Iniciador / IGL",
+    "Controlador / IGL",
+    "Sentinela / IGL"
+  ];
+
+  const STORAGE_KEY = "vlr_career_saves_v1";
+  const ACTIVE_KEY = "vlr_active_career_id";
+
+  function loadSaves() {
+    let saves = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+    if (!saves || Object.keys(saves).length === 0) {
+      const defaultId = "career_default";
+      saves = {
+        [defaultId]: {
+          id: defaultId,
+          name: "Carreira Principal (Padrão)",
+          customOrgs: [],
+          roles: {},
+          tournaments: []
+        }
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+      localStorage.setItem(ACTIVE_KEY, defaultId);
+    }
+    return saves;
+  }
+
+  function getActiveCareer() {
+    const saves = loadSaves();
+    let activeId = localStorage.getItem(ACTIVE_KEY);
+    if (!activeId || !saves[activeId]) {
+      activeId = Object.keys(saves)[0];
+      localStorage.setItem(ACTIVE_KEY, activeId);
+    }
+    return saves[activeId];
+  }
+
+  function saveCareerData(career) {
+    const saves = loadSaves();
+    saves[career.id] = career;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+  }
+
+  function buildCareerBar() {
+    if (document.getElementById("vlr-career-manager-bar")) return;
+
+    const bar = document.createElement("div");
+    bar.id = "vlr-career-manager-bar";
+    bar.style.cssText = "background:#141920;border-bottom:2px solid #ff4655;padding:10px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-family:sans-serif;color:#fff;position:sticky;top:0;z-index:9999;";
+
+    bar.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span style="background:#ff4655;color:#fff;font-weight:bold;font-size:11px;padding:3px 7px;border-radius:4px;">MODO CARREIRA</span>
+        <select id="career-selector" style="background:#1e2631;color:#fff;border:1px solid #334155;padding:5px 8px;border-radius:5px;font-weight:bold;font-size:13px;"></select>
+        <button id="btn-new-career" style="background:#10b981;color:#fff;border:none;padding:6px 10px;border-radius:5px;font-weight:bold;font-size:12px;cursor:pointer;">+ Nova Carreira</button>
+        <button id="btn-del-career" style="background:#334155;color:#f87171;border:none;padding:6px 9px;border-radius:5px;font-weight:bold;font-size:12px;cursor:pointer;">Excluir</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="btn-open-org-creator" style="background:#f59e0b;color:#0f172a;border:none;padding:6px 12px;border-radius:5px;font-weight:bold;font-size:12px;cursor:pointer;">+ Criar Organização & Jogadores</button>
+      </div>
+    `;
+
+    document.body.insertBefore(bar, document.body.firstChild);
+
+    const modal = document.createElement("div");
+    modal.id = "vlr-org-modal";
+    modal.style.cssText = "display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:10000;align-items:center;justify-content:center;padding:12px;";
+    modal.innerHTML = `
+      <div style="background:#1a222c;border:1px solid #334155;border-radius:10px;max-width:460px;width:100%;padding:16px;color:#fff;font-family:sans-serif;max-height:90vh;overflow-y:auto;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <h3 style="margin:0;font-size:16px;color:#ff4655;">Criar Organização do Zero</h3>
+          <button id="close-org-modal" style="background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer;">✕</button>
+        </div>
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px;">
+          <div>
+            <label style="font-size:11px;color:#94a3b8;">Nome da Organização</label>
+            <input id="new-org-name" placeholder="Ex: LOUD Academy" style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;color:#fff;padding:7px;border-radius:5px;margin-top:3px;">
+          </div>
+          <div>
+            <label style="font-size:11px;color:#94a3b8;">Tag (Sigla)</label>
+            <input id="new-org-tag" placeholder="Ex: LLL" maxlength="5" style="width:100%;box-sizing:border-box;background:#0f172a;border:1px solid #334155;color:#fff;padding:7px;border-radius:5px;margin-top:3px;text-transform:uppercase;">
+          </div>
+        </div>
+        <div style="margin-bottom:12px;">
+          <label style="font-size:11px;color:#94a3b8;">Região / Liga</label>
+          <select id="new-org-region" style="width:100%;background:#0f172a;border:1px solid #334155;color:#fff;padding:7px;border-radius:5px;margin-top:3px;">
+            <option value="AMERICAS">VCT Americas</option>
+            <option value="EMEA">VCT EMEA</option>
+            <option value="PACIFIC">VCT Pacific</option>
+            <option value="CHINA">VCT China</option>
+            <option value="CHALLENGERS">Challengers / Tier 2</option>
+          </select>
+        </div>
+        <div style="font-size:12px;font-weight:bold;color:#f59e0b;margin-bottom:6px;">Elenco Titular e Posições:</div>
+        <div id="new-org-players" style="display:flex;flex-direction:column;gap:7px;margin-bottom:14px;">
+          ${[0,1,2,3,4].map(i => `
+            <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:6px;">
+              <input class="p-nick" placeholder="Nick do Jogador ${i+1}" style="background:#0f172a;border:1px solid #334155;color:#fff;padding:6px;border-radius:5px;font-size:13px;">
+              <select class="p-role" style="background:#0f172a;border:1px solid #ff8c00;color:#ff8c00;padding:6px;border-radius:5px;font-size:12px;font-weight:bold;">
+                ${POSICOES.map((pos, idx) => `<option value="${pos}" ${idx === i ? 'selected' : ''}>${pos}</option>`).join('')}
+              </select>
+            </div>
+          `).join('')}
+        </div>
+        <button id="save-custom-org" style="width:100%;background:#ff4655;color:#fff;border:none;padding:10px;border-radius:6px;font-weight:bold;font-size:14px;cursor:pointer;">Salvar Organização nesta Carreira</button>
+        <div id="career-orgs-list" style="margin-top:14px;border-top:1px solid #334155;padding-top:10px;"></div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+
+    refreshCareerDropdown();
+    bindEvents();
+  }
+
+  function refreshCareerDropdown() {
+    const saves = loadSaves();
+    const active = getActiveCareer();
+    const sel = document.getElementById("career-selector");
+    if (!sel) return;
+    sel.innerHTML = Object.values(saves).map(c =>
+      `<option value="${c.id}" ${c.id === active.id ? 'selected' : ''}>${c.name} (${c.customOrgs.length} orgs criadas)</option>`
+    ).join('');
+    renderCreatedOrgsList();
+  }
+
+  function renderCreatedOrgsList() {
+    const box = document.getElementById("career-orgs-list");
+    if (!box) return;
+    const career = getActiveCareer();
+    if (!career.customOrgs.length) {
+      box.innerHTML = `<div style="font-size:12px;color:#94a3b8;">Nenhuma organização customizada criada neste save ainda.</div>`;
+      return;
+    }
+    box.innerHTML = `<div style="font-size:12px;font-weight:bold;margin-bottom:6px;color:#cbd5e1;">Organizações criadas neste save:</div>` +
+      career.customOrgs.map((org, index) => `
+        <div style="background:#0f172a;border:1px solid #334155;border-radius:6px;padding:8px;margin-bottom:6px;font-size:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong>[${org.tag}] ${org.name} <span style="color:#94a3b8;">(${org.region})</span></strong>
+            <button data-del-org="${index}" style="background:#ef4444;color:#fff;border:none;border-radius:4px;padding:2px 6px;font-size:11px;cursor:pointer;">Remover</button>
+          </div>
+          <div style="color:#cbd5e1;margin-top:4px;line-height:1.4;">
+            ${org.players.map(p => `<span style="display:inline-block;margin-right:8px;"><b>${p.nick}</b> <span style="color:#ff8c00;">(${p.role})</span></span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+
+    box.querySelectorAll("[data-del-org]").forEach(btn => {
+      btn.onclick = () => {
+        const c = getActiveCareer();
+        c.customOrgs.splice(Number(btn.dataset.delOrg), 1);
+        saveCareerData(c);
+        refreshCareerDropdown();
+      };
+    });
+  }
+
+  function bindEvents() {
+    document.getElementById("career-selector").onchange = (e) => {
+      localStorage.setItem(ACTIVE_KEY, e.target.value);
+      refreshCareerDropdown();
+      injectRolesOnPage();
+      alert("Carreira alternada! Os elencos e organizações deste save foram carregados.");
+    };
+
+    document.getElementById("btn-new-career").onclick = () => {
+      const name = prompt("Digite o nome do novo Modo Carreira (ex: Carreira do Zero 2026):");
+      if (!name || !name.trim()) return;
+      const saves = loadSaves();
+      const id = "career_" + Date.now();
+      saves[id] = { id, name: name.trim(), customOrgs: [], roles: {}, tournaments: [] };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+      localStorage.setItem(ACTIVE_KEY, id);
+      refreshCareerDropdown();
+      injectRolesOnPage();
+    };
+
+    document.getElementById("btn-del-career").onclick = () => {
+      const saves = loadSaves();
+      const keys = Object.keys(saves);
+      if (keys.length <= 1) {
+        alert("Você precisa manter pelo menos 1 Modo Carreira ativo.");
+        return;
+      }
+      const active = getActiveCareer();
+      if (confirm(`Deseja realmente apagar o save "${active.name}"?`)) {
+        delete saves[active.id];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saves));
+        localStorage.setItem(ACTIVE_KEY, Object.keys(saves)[0]);
+        refreshCareerDropdown();
+        injectRolesOnPage();
+      }
+    };
+
+    const modal = document.getElementById("vlr-org-modal");
