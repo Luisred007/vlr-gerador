@@ -447,3 +447,79 @@ function renderTeams(){
 function init(){renderMatches();renderGeral();renderEvents();renderTeams();}
 init();
 </script></body></html>
+<script>
+(function(){
+  const bar = document.querySelector('nav, .tabs, header') || document.body;
+  const btn = document.createElement('button');
+  btn.textContent = '🏆 Playoffs';
+  btn.style.cssText = 'background:#ff4655;color:#fff;border:none;padding:8px 14px;border-radius:6px;font-weight:bold;margin:6px;cursor:pointer;';
+  bar.appendChild(btn);
+
+  const box = document.createElement('div');
+  box.id = 'playoffs-panel';
+  box.style.cssText = 'display:none;background:#0f1923;color:#ece8e1;padding:16px;border-top:2px solid #ff4655;font-family:sans-serif;';
+  document.body.appendChild(box);
+
+  let data = JSON.parse(localStorage.getItem('vlr_playoffs_v14') || '{"qualify":2,"matches":[]}');
+  const save = () => localStorage.setItem('vlr_playoffs_v14', JSON.stringify(data));
+
+  function render() {
+    box.innerHTML = `
+      <h2 style="margin:0 0 10px;color:#ff4655;">🏆 Configuração de Playoffs</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px;">
+        <label>Classificados por grupo/tabela:
+          <input id="pf-q" type="number" min="1" max="16" value="${data.qualify}" style="width:55px;padding:6px;background:#1f2731;color:#fff;border:1px solid #384452;border-radius:4px;">
+        </label>
+        <button id="pf-add" style="background:#10b981;color:#fff;border:none;padding:8px 12px;border-radius:5px;font-weight:bold;cursor:pointer;">+ Criar Confronto Mata-Mata</button>
+      </div>
+      <div id="pf-list"></div>
+    `;
+    box.querySelector('#pf-q').onchange = (e) => { data.qualify = +e.target.value || 2; save(); };
+    box.querySelector('#pf-add').onclick = () => {
+      const stage = prompt('Fase (ex: Quartas, Semifinal, Final):', 'Semifinal') || 'Playoffs';
+      const tA = prompt('Tag do Time A (ex: LOUD, FOX, SEN):', 'LOUD') || 'Time A';
+      const tB = prompt('Tag do Time B (ex: FOX, FNC, SEN):', 'FOX') || 'Time B';
+      data.matches.push({ stage, tA, tB, sA: 0, sB: 0 });
+      save(); render();
+    };
+    const list = box.querySelector('#pf-list');
+    data.matches.forEach((m, i) => {
+      const card = document.createElement('div');
+      card.style.cssText = 'background:#1b2733;padding:12px;border-radius:8px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;';
+      card.innerHTML = `
+        <div><small style="color:#ff4655;font-weight:bold;">${m.stage}</small><br><b>${m.tA}</b> vs <b>${m.tB}</b></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="number" min="0" max="3" value="${m.sA}" data-i="${i}" data-s="A" style="width:42px;text-align:center;background:#0f1923;color:#fff;border:1px solid #444;padding:4px;">
+          <span>x</span>
+          <input type="number" min="0" max="3" value="${m.sB}" data-i="${i}" data-s="B" style="width:42px;text-align:center;background:#0f1923;color:#fff;border:1px solid #444;padding:4px;">
+          <button data-sim="${i}" style="background:#3b82f6;color:#fff;border:none;padding:5px 8px;border-radius:4px;cursor:pointer;">🎲</button>
+          <button data-del="${i}" style="background:#ef4444;color:#fff;border:none;padding:5px 8px;border-radius:4px;cursor:pointer;">🗑️</button>
+        </div>
+      `;
+      list.appendChild(card);
+    });
+    list.querySelectorAll('input').forEach(inp => inp.onchange = (e) => {
+      const idx = +e.target.dataset.i;
+      if (e.target.dataset.s === 'A') data.matches[idx].sA = +e.target.value;
+      else data.matches[idx].sB = +e.target.value;
+      save();
+    });
+    list.querySelectorAll('[data-sim]').forEach(b => b.onclick = (e) => {
+      const idx = +e.target.dataset.sim;
+      const winA = Math.random() > 0.5;
+      data.matches[idx].sA = winA ? 2 : (Math.random() > 0.5 ? 1 : 0);
+      data.matches[idx].sB = !winA ? 2 : (Math.random() > 0.5 ? 1 : 0);
+      save(); render();
+    });
+    list.querySelectorAll('[data-del]').forEach(b => b.onclick = (e) => {
+      data.matches.splice(+e.target.dataset.del, 1);
+      save(); render();
+    });
+  }
+
+  btn.onclick = () => {
+    box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    render();
+  };
+})();
+</script>
