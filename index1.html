@@ -447,3 +447,64 @@ function renderTeams(){
 function init(){renderMatches();renderGeral();renderEvents();renderTeams();}
 init();
 </script></body></html>
+<script>
+(function() {
+  const NOVO_JOGO = {
+    id: 'playoffs_loud_envy_md1',
+    eventId: 'rbhg26',
+    stage: 'Playoffs',
+    format: 'MD1',
+    teamA: 'LOUD',
+    teamB: 'ENY',
+    status: 'Agendado',
+    maps: [
+      {
+        name: 'Haven',
+        scoreA: 0,
+        scoreB: 0,
+        statsA: [
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 }
+        ],
+        statsB: [
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 },
+          { r: 0, acs: 0, k: 0, d: 0, a: 0, kast: 0, adr: 0, hs: 0, fk: 0, fd: 0 }
+        ]
+      }
+    ]
+  };
+
+  function injetarJogoPlayoffs() {
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i);
+      try {
+        const dados = JSON.parse(localStorage.getItem(chave));
+        if (dados && Array.isArray(dados.matches)) {
+          const jaExiste = dados.matches.some(m => m.id === NOVO_JOGO.id);
+          if (!jaExiste) {
+            dados.matches.push(NOVO_JOGO);
+            localStorage.setItem(chave, JSON.stringify(dados));
+            location.reload();
+          }
+          return;
+        }
+      } catch (e) {}
+    }
+    if (typeof state !== 'undefined' && Array.isArray(state.matches)) {
+      if (!state.matches.some(m => m.id === NOVO_JOGO.id)) {
+        state.matches.push(NOVO_JOGO);
+        if (typeof save === 'function') save();
+        if (typeof render === 'function') render();
+      }
+    }
+  }
+
+  window.addEventListener('load', () => setTimeout(injetarJogoPlayoffs, 300));
+})();
+</script>
