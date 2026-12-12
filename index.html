@@ -1565,4 +1565,239 @@ init();
     <!-- ABA 1: MATCHES -->
     <div id="view-matches">
 
-    
+    <!-- === ABA: RESULTADOS POR TIME === -->
+<style>
+  .team-history-box {
+    background: #1b222a;
+    border: 1px solid #2c3540;
+    border-radius: 6px;
+    padding: 16px;
+    margin-top: 12px;
+    color: #e2e8f0;
+    font-family: sans-serif;
+  }
+  .team-history-header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #2c3540;
+    padding-bottom: 12px;
+  }
+  .team-select-dropdown {
+    background: #0f1419;
+    color: #fff;
+    border: 1px solid #ff4655;
+    padding: 8px 12px;
+    border-radius: 4px;
+    font-size: 14px;
+    font-weight: bold;
+    min-width: 220px;
+    cursor: pointer;
+  }
+  .team-record-badge {
+    background: #0f1419;
+    padding: 6px 12px;
+    border-radius: 4px;
+    font-size: 13px;
+    font-weight: bold;
+    border: 1px solid #2c3540;
+  }
+  .match-history-card {
+    background: #141920;
+    border: 1px solid #28303a;
+    border-left: 4px solid #64748b;
+    border-radius: 4px;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .match-history-card.win { border-left-color: #22c55e; }
+  .match-history-card.loss { border-left-color: #ef4444; }
+  .mh-teams { font-size: 15px; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+  .mh-score { background: #232b35; padding: 4px 10px; border-radius: 4px; font-family: monospace; font-size: 15px; }
+  .mh-tag-win { color: #22c55e; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+  .mh-tag-loss { color: #ef4444; font-size: 12px; font-weight: bold; text-transform: uppercase; }
+  .mh-meta { font-size: 12px; color: #94a3b8; }
+</style>
+
+<script>
+(function() {
+  function initTeamResultsTab() {
+    // Localiza a barra de abas principal do site
+    const navContainers = document.querySelectorAll('nav, .tabs, .nav-tabs, [class*="tab"]');
+    let targetNav = null;
+
+    for (const el of navContainers) {
+      if (el.innerText.includes('Matches') || el.innerText.includes('Partidas') || el.innerText.includes('Stats')) {
+        targetNav = el;
+        break;
+      }
+    }
+
+    if (!targetNav || document.getElementById('btn-tab-team-results')) return;
+
+    // 1. Cria o botão da nova aba
+    const tabBtn = document.createElement('button');
+    tabBtn.id = 'btn-tab-team-results';
+    tabBtn.innerText = '📋 Resultados por Time';
+    tabBtn.style.cssText = 'background:#ff4655; color:#fff; border:none; padding:8px 14px; border-radius:4px; font-weight:bold; cursor:pointer; margin-left:6px;';
+    targetNav.appendChild(tabBtn);
+
+    // 2. Cria o painel onde os resultados do time escolhido aparecem
+    const panel = document.createElement('div');
+    panel.id = 'panel-team-results';
+    panel.className = 'team-history-box';
+    panel.style.display = 'none';
+    panel.innerHTML = `
+      <div class="team-history-header">
+        <div>
+          <label for="select-team-history" style="font-size:13px; color:#94a3b8; display:block; margin-bottom:4px;">Selecione o Time:</label>
+          <select id="select-team-history" class="team-select-dropdown">
+            <option value="">-- Escolha um time --</option>
+          </select>
+        </div>
+        <div id="team-history-summary" class="team-record-badge">Selecione um time para ver o histórico</div>
+      </div>
+      <div id="team-history-list"></div>
+    `;
+
+    targetNav.parentNode.insertBefore(panel, targetNav.nextSibling);
+
+    // 3. Coleta times e partidas salvos no localStorage
+    function loadSavedData() {
+      let teamsSet = new Set();
+      let matchesList = [];
+
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        try {
+          const raw = JSON.parse(localStorage.getItem(key));
+          if (!raw) continue;
+
+          // Procura arrays de partidas ou objetos de estado do gerador
+          const possibleMatches = Array.isArray(raw) ? raw : (raw.matches || raw.series || raw.partidas || []);
+          if (Array.isArray(possibleMatches)) {
+            possibleMatches.forEach(m => {
+              const t1 = m.team1 || m.teamA || m.t1 || (m.teams && m.teams[0]);
+              const t2 = m.team2 || m.teamB || m.t2 || (m.teams && m.teams[1]);
+              if (t1 && t2 && typeof t1 === 'string' && typeof t2 === 'string') {
+                teamsSet.add(t1.trim());
+                teamsSet.add(t2.trim());
+                matchesList.push({
+                  team1: t1.trim(),
+                  team2: t2.trim(),
+                  score1: Number(m.score1 ?? m.s1 ?? m.scoreA ?? 0),
+                  score2: Number(m.score2 ?? m.s2 ?? m.scoreB ?? 0),
+                  stage: m.stage || m.fase || m.event || 'Partida Registrada',
+                  maps: m.maps || []
+                });
+              }
+            });
+          }
+
+          // Procura listas de times/elencos cadastrados
+          const possibleTeams = raw.teams || raw.rosters || raw.elencos;
+          if (Array.isArray(possibleTeams)) {
+            possibleTeams.forEach(t => {
+              const name = typeof t === 'string' ? t : (t.name || t.nome || t.tag);
+              if (name) teamsSet.add(name.trim());
+            });
+          } else if (possibleTeams && typeof possibleTeams === 'object') {
+            Object.keys(possibleTeams).forEach(k => teamsSet.add(k.trim()));
+          }
+        } catch (e) {}
+      }
+
+      return { teams: Array.from(teamsSet).sort(), matches: matchesList };
+    }
+
+    function renderTeamMatches(selectedTeam) {
+      const listEl = document.getElementById('team-history-list');
+      const summaryEl = document.getElementById('team-history-summary');
+      const { matches } = loadSavedData();
+
+      if (!selectedTeam) {
+        listEl.innerHTML = '';
+        summaryEl.innerText = 'Selecione um time para ver o histórico';
+        return;
+      }
+
+      const teamMatches = matches.filter(m => m.team1 === selectedTeam || m.team2 === selectedTeam);
+      let wins = 0;
+      let losses = 0;
+
+      if (teamMatches.length === 0) {
+        summaryEl.innerText = `${selectedTeam}: 0V - 0D`;
+        listEl.innerHTML = '<p style="color:#94a3b8; font-size:14px;">Nenhuma partida registrada para este time ainda.</p>';
+        return;
+      }
+
+      listEl.innerHTML = teamMatches.map(m => {
+        const isTeam1 = m.team1 === selectedTeam;
+        const myScore = isTeam1 ? m.score1 : m.score2;
+        const oppScore = isTeam1 ? m.score2 : m.score1;
+        const opponent = isTeam1 ? m.team2 : m.team1;
+        const won = myScore > oppScore;
+        const draw = myScore === oppScore;
+
+        if (won) wins++;
+        else if (!draw) losses++;
+
+        const statusClass = draw ? '' : (won ? 'win' : 'loss');
+        const statusLabel = draw ? '<span style="color:#eab308">EMPATE / EM ANDAMENTO</span>' : (won ? '<span class="mh-tag-win">VITÓRIA</span>' : '<span class="mh-tag-loss">DERROTA</span>');
+
+        const mapDetails = Array.isArray(m.maps) && m.maps.length > 0
+          ? m.maps.map(mp => `${mp.name || mp.map || 'Mapa'}: ${mp.score1 ?? mp.s1 ?? 0}-${mp.score2 ?? mp.s2 ?? 0}`).join(' | ')
+          : '';
+
+        return `
+          <div class="match-history-card ${statusClass}">
+            <div>
+              <div class="mh-meta">${m.stage} • ${statusLabel}</div>
+              <div class="mh-teams" style="margin-top:4px;">
+                <span>${selectedTeam}</span>
+                <span class="mh-score">${myScore} : ${oppScore}</span>
+                <span>${opponent}</span>
+              </div>
+              ${mapDetails ? `<div class="mh-meta" style="margin-top:4px;">${mapDetails}</div>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      summaryEl.innerHTML = `${selectedTeam} — <span style="color:#22c55e">${wins}V</span> / <span style="color:#ef4444">${losses}D</span> (${teamMatches.length} jogos)`;
+    }
+
+    // Ao clicar na nova aba
+    tabBtn.addEventListener('click', () => {
+      const isVisible = panel.style.display === 'block';
+      panel.style.display = isVisible ? 'none' : 'block';
+
+      if (!isVisible) {
+        const selectEl = document.getElementById('select-team-history');
+        const currentVal = selectEl.value;
+        const { teams } = loadSavedData();
+
+        selectEl.innerHTML = '<option value="">-- Escolha um time --</option>' +
+          teams.map(t => `<option value="${t}" ${t === currentVal ? 'selected' : ''}>${t}</option>`).join('');
+
+        if (currentVal) renderTeamMatches(currentVal);
+      }
+    });
+
+    document.getElementById('select-team-history').addEventListener('change', (e) => {
+      renderTeamMatches(e.target.value);
+    });
+  }
+
+  window.addEventListener('load', () => setTimeout(initTeamResultsTab, 400));
+})();
+</script>
+
